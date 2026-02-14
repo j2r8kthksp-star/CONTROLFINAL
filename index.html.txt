@@ -1,0 +1,795 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>¡Se te Antoja! 😋</title>
+    <style>
+        :root {
+            --primary: #FF8C00; /* Naranja antojable */
+            --secondary: #FFD700; /* Amarillo queso/pan */
+            --accent: #D32F2F; /* Rojo salsa/carne */
+            --dark: #333;
+            --light: #f4f4f4;
+            --green: #2ecc71;
+            --blue: #3498db;
+        }
+        
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background-color: var(--light); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+        
+        /* HEADER */
+        header { background: var(--primary); color: white; padding: 10px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); height: 60px; }
+        .logo { font-size: 1.5rem; font-weight: bold; display: flex; align-items: center; gap: 10px; }
+        .menu-btn { background: white; color: var(--primary); border: none; padding: 8px 15px; border-radius: 20px; font-weight: bold; cursor: pointer; }
+
+        /* LAYOUT PRINCIPAL */
+        .main-container { display: flex; flex: 1; height: calc(100% - 60px); }
+        
+        /* IZQUIERDA - PRODUCTOS */
+        .products-area { flex: 2; padding: 10px; overflow-y: auto; background: #fff5e6; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); grid-auto-rows: 180px; gap: 10px; align-content: start; }
+        
+        .product-card { background: white; border-radius: 15px; padding: 10px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; text-align: center; box-shadow: 0 2px 4px rgba(0,0,0,0.1); cursor: pointer; transition: transform 0.1s; border: 2px solid transparent; overflow: hidden; }
+        .product-card:active { transform: scale(0.95); border-color: var(--primary); }
+        .product-card img { width: 100%; height: 100px; object-fit: cover; border-radius: 10px 10px 0 0; margin-bottom: 5px; }
+        .prod-info { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+        .prod-name { font-weight: bold; font-size: 1rem; margin-bottom: 2px; color: var(--dark); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+        .prod-price { color: var(--accent); font-weight: bold; font-size: 1.1rem; }
+
+        /* DERECHA - CARRITO/DETALLE */
+        .cart-area { flex: 1; background: white; display: flex; flex-direction: column; border-left: 1px solid #ddd; padding: 10px; min-width: 320px; }
+        
+        .cart-list { flex: 1; overflow-y: auto; margin-bottom: 10px; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 8px; border-bottom: 1px solid #eee; }
+        .del-btn { color: red; background: none; border: none; font-size: 1.2rem; cursor: pointer; padding: 0 10px; }
+        
+        .totals-area { background: var(--light); padding: 15px; border-radius: 10px; }
+        .total-row { display: flex; justify-content: space-between; font-size: 1.5rem; font-weight: bold; margin-bottom: 10px; }
+        
+        .payment-input { width: 100%; padding: 15px; font-size: 1.5rem; text-align: center; border: 2px solid #ddd; border-radius: 10px; margin-bottom: 10px; }
+        .change-display { text-align: center; font-size: 1.2rem; color: var(--dark); margin-bottom: 10px; font-weight: bold; }
+        
+        .action-btn { width: 100%; padding: 15px; border: none; border-radius: 10px; color: white; font-size: 1.2rem; font-weight: bold; margin-bottom: 10px; cursor: pointer; }
+        .btn-pay { background: var(--green); opacity: 0.5; pointer-events: none; }
+        .btn-pay.active { opacity: 1; pointer-events: auto; }
+        .btn-credit { background: var(--blue); }
+
+        /* MODALES (Pantallas completas para secciones) */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: white; z-index: 100; flex-direction: column; }
+        .modal-header { background: var(--dark); color: white; padding: 15px; display: flex; justify-content: space-between; align-items: center; }
+        .modal-content { padding: 20px; overflow-y: auto; flex: 1; }
+        
+        /* NAVEGACIÓN MENU */
+        .menu-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; padding: 20px; }
+        .menu-option { background: var(--primary); color: white; padding: 30px; border-radius: 15px; font-size: 1.5rem; font-weight: bold; text-align: center; border: none; cursor: pointer; }
+
+        /* ESTILOS ESPECÍFICOS SECCIONES */
+        .form-group { margin-bottom: 15px; }
+        .form-group label { display: block; margin-bottom: 5px; font-weight: bold; }
+        .form-group input[type="text"], .form-group input[type="number"], .form-group input[type="date"], .form-group select { width: 100%; padding: 10px; font-size: 1rem; border: 1px solid #ccc; border-radius: 5px; }
+        .file-upload-btn { display: inline-block; padding: 10px 15px; background: #ddd; border-radius: 5px; cursor: pointer; margin-bottom: 10px; font-weight: bold;}
+
+        /* Lista de Ingredientes (Checkboxes) */
+        .recipe-checklist { max-height: 150px; overflow-y: auto; border: 1px solid #ccc; padding: 10px; border-radius: 5px; background: #f9f9f9; }
+        .recipe-checklist label { display: flex; align-items: center; padding: 5px 0; font-weight: normal; cursor: pointer; }
+        .recipe-checklist input[type="checkbox"] { margin-right: 10px; transform: scale(1.2); }
+        
+        /* Tablas */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background: #f0f0f0; }
+
+        /* Split Screen para Gastos/Inv */
+        .split-view { display: flex; height: 100%; gap: 20px; flex-direction: column; }
+        @media (min-width: 768px) { .split-view { flex-direction: row; } }
+        .split-left, .split-right { flex: 1; overflow-y: auto; padding-bottom: 20px; }
+
+        /* Gráficas CSS simples */
+        .chart-container { height: 200px; display: flex; align-items: flex-end; justify-content: space-around; margin-top: 20px; background: #fff; border-bottom: 2px solid #333; padding-bottom: 5px; }
+        .bar-group { display: flex; flex-direction: column; align-items: center; width: 30%; }
+        .bar { width: 100%; transition: height 0.5s; display: flex; align-items: flex-end; justify-content: center; color: white; font-weight: bold; font-size: 0.8rem; border-radius: 5px 5px 0 0; }
+        .bar-green { background: var(--green); }
+        .bar-blue { background: var(--blue); }
+        .bar-red { background: var(--accent); }
+
+        .net-indicator { font-size: 2rem; margin-top: 10px; text-align: center; }
+        .arrow-up { color: var(--green); }
+        .arrow-down { color: var(--accent); }
+
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="logo">¡Se te Antoja! 😋</div>
+    <button class="menu-btn" onclick="openMenu()">MENÚ ☰</button>
+</header>
+
+<div class="main-container">
+    <div class="products-area" id="productsGrid">
+        </div>
+
+    <div class="cart-area">
+        <h3>Detalle de Venta</h3>
+        <div class="cart-list" id="cartList">
+            </div>
+
+        <div class="totals-area">
+            <div class="total-row">
+                <span>Total:</span>
+                <span id="totalAmount">Q0.00</span>
+            </div>
+            
+            <input type="number" id="payInput" class="payment-input" placeholder="¿Con cuánto paga?" oninput="calcChange()">
+            <div class="change-display" id="changeDisplay">Cambio: Q0.00</div>
+            
+            <button id="btnPay" class="action-btn btn-pay" onclick="processPayment('cash')">COBRAR 💵</button>
+            <button class="action-btn btn-credit" onclick="processPayment('credit')">FIADO 📝</button>
+        </div>
+    </div>
+</div>
+
+<div id="modalMenu" class="modal">
+    <div class="modal-header">
+        <span>Menú Principal</span>
+        <button class="menu-btn" onclick="closeModal('modalMenu')">Cerrar X</button>
+    </div>
+    <div class="modal-content menu-grid">
+        <button class="menu-option" style="background:#e67e22" onclick="openSection('modalGastos')">GASTOS 💸</button>
+        <button class="menu-option" style="background:#3498db" onclick="openSection('modalFiado')">FIADO 📒</button>
+        <button class="menu-option" style="background:#9b59b6" onclick="openSection('modalHistorial')">HISTORIAL 📊</button>
+        <button class="menu-option" style="background:#27ae60" onclick="openSection('modalInventario')">INVENTARIO / RECETARIO 📦</button>
+    </div>
+</div>
+
+<div id="modalInventario" class="modal">
+    <div class="modal-header">
+        <span>Inventario y Recetario</span>
+        <button class="menu-btn" onclick="closeModal('modalInventario')">Volver</button>
+    </div>
+    <div class="modal-content split-view">
+        <div class="split-left">
+            <h3>1. Materia Prima (Inventario Real)</h3>
+            <div class="form-group">
+                <input type="text" id="invName" placeholder="Nombre (Ej: Pan, Jamón)">
+                <input type="number" id="invQty" placeholder="Cantidad Actual">
+                <button class="action-btn" style="background:var(--dark); margin-top:5px" onclick="addInventoryItem()">Agregar / Actualizar Material</button>
+            </div>
+            <table id="inventoryTable">
+                <thead><tr><th>Material</th><th>Cant.</th><th>Acción</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+        <div class="split-right">
+            <h3>2. Productos de Venta (Menú)</h3>
+            <p style="font-size:0.8rem; color:grey">Si vendes este producto, ¿qué materiales se descuentan?</p>
+            <div class="form-group">
+                <label for="prodImgInput" class="file-upload-btn">📷 Seleccionar Foto del Producto</label>
+                <input type="file" id="prodImgInput" accept="image/*" style="display:none" onchange="previewProdImg(this)">
+                <img id="prodImgPreview" style="width:100px; height:100px; object-fit:cover; display:none; margin-bottom:10px; border-radius:10px;">
+                
+                <input type="text" id="prodName" placeholder="Nombre Producto (Ej: Shuco Full)">
+                <input type="number" id="prodPrice" placeholder="Precio Venta (Q)">
+                
+                <label>Receta (Marca los ingredientes a descontar):</label>
+                <div id="recipeChecklist" class="recipe-checklist">
+                    </div>
+                
+                <button class="action-btn" style="background:var(--primary); margin-top:10px" onclick="addProduct()">Guardar Producto</button>
+            </div>
+             <table id="productsTable">
+                <thead><tr><th>Producto</th><th>Precio</th><th>Receta</th><th>Borrar</th></tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div id="modalGastos" class="modal">
+    <div class="modal-header">
+        <span>Control de Gastos</span>
+        <button class="menu-btn" onclick="closeModal('modalGastos')">Volver</button>
+    </div>
+    <div class="modal-content split-view">
+        <div class="split-left">
+            <h3>Nuevo Gasto</h3>
+            <div class="form-group">
+                <input type="date" id="expenseDate">
+                <input type="text" id="expenseDesc" placeholder="Descripción">
+                <select id="expenseType">
+                    <option value="Insumos">Insumos</option>
+                    <option value="Servicios">Servicios</option>
+                    <option value="Personal">Personal</option>
+                    <option value="Otro">Otro</option>
+                </select>
+                <input type="number" id="expenseAmount" placeholder="Monto (Q)">
+                <button class="action-btn" style="background:#c0392b" onclick="addExpense()">Registrar Gasto</button>
+            </div>
+        </div>
+        <div class="split-right">
+            <h3>Historial del Día</h3>
+            <div id="expensesList"></div>
+        </div>
+    </div>
+</div>
+
+<div id="modalFiado" class="modal">
+    <div class="modal-header">
+        <span>Control de Fiados</span>
+        <button class="menu-btn" onclick="closeModal('modalFiado')">Volver</button>
+    </div>
+    <div class="modal-content">
+        <h3>Cuentas Pendientes</h3>
+        <table id="creditTable">
+            <thead><tr><th>Fecha</th><th>Cliente</th><th>Monto</th><th>Acción</th></tr></thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+<div id="modalHistorial" class="modal">
+    <div class="modal-header">
+        <span>Historial y Cierre</span>
+        <button class="menu-btn" onclick="closeModal('modalHistorial')">Volver</button>
+    </div>
+    <div class="modal-content">
+        <div style="display:flex; gap:10px; margin-bottom:20px;">
+            <button class="menu-btn" style="background:#333; color:white" onclick="closeDay()">Cerrar Día</button>
+            <button class="menu-btn" style="background:#27ae60; color:white" onclick="exportToExcel()">Exportar Excel Semanal</button>
+        </div>
+
+        <div class="split-view">
+            <div class="split-left">
+                <h3>Resumen de Hoy (<span id="todayDateLabel"></span>)</h3>
+                <div id="todayStats" style="font-size:1.2rem; margin-bottom:20px"></div>
+                <h4>Ventas Recientes</h4>
+                <div id="salesHistoryList" style="max-height:300px; overflow-y:auto; border:1px solid #ccc;"></div>
+            </div>
+            
+            <div class="split-right" style="display:flex; flex-direction:column; justify-content:center;">
+                <h3>Gráfica Diaria</h3>
+                <div class="chart-container" id="dailyChart">
+                    <div class="bar-group">
+                        <div class="bar bar-green" id="barSales" style="height: 0%">Q0</div>
+                        <span>Venta</span>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar bar-red" id="barExpenses" style="height: 0%">Q0</div>
+                        <span>Gasto</span>
+                    </div>
+                    <div class="bar-group">
+                        <div class="bar bar-blue" id="barNet" style="height: 0%">Q0</div>
+                        <span>Neto</span>
+                    </div>
+                </div>
+                <div id="netIndicator" class="net-indicator"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- ESTADO Y DATOS ---
+    let DB = {
+        products: [], // {id, name, price, recipeIds: [], image: base64}
+        inventory: [], // {id, name, qty}
+        sales: [], // {id, dateStrIso, displayDate, items:[], total, type}
+        expenses: [], // {id, dateStrIso, displayDate, desc, type, amount}
+        credits: [] // {id, dateStrIso, displayDate, clientName, total, items}
+    };
+
+    let cart = [];
+    let currentProdImgBase64 = null;
+    
+    // --- FECHA LOCAL IPAD GARANTIZADA ---
+    // Usamos siempre el objeto Date local del dispositivo
+    const getLocalTodayStr = () => new Date().toLocaleDateString('es-GT');
+    const getLocalIsoStr = () => new Date().toISOString(); // Para ordenamiento interno
+
+    // --- PERSISTENCIA (LOCALSTORAGE) ---
+    function loadData() {
+        const saved = localStorage.getItem('antojableDB_v2'); // Cambié a v2 por la nueva estructura
+        if (saved) {
+            DB = JSON.parse(saved);
+        } else {
+            // Datos de prueba iniciales SOLO si está vacío
+            if(confirm("¿Cargar datos de ejemplo? (Cancela si ya tenías datos y no aparecen, puede que necesites borrar caché)")) {
+                 seedData();
+            }
+        }
+        renderProducts();
+        updateExpensesList();
+    }
+
+    function saveData() {
+        localStorage.setItem('antojableDB_v2', JSON.stringify(DB));
+    }
+
+    function seedData() {
+        DB.inventory = [
+            {id: 1, name: 'Pan Shuco', qty: 50}, 
+            {id: 2, name: 'Salchicha', qty: 50},
+            {id: 3, name: 'Chorizo', qty: 30},
+            {id: 4, name: 'Aguacate', qty: 20}
+        ];
+        DB.products = [
+            {id: 1, name: 'Shuco Simple', price: 15, recipeIds: [1, 2], image: null}, // Pan y Salchicha
+            {id: 2, name: 'Shuco Mixto', price: 20, recipeIds: [1, 2, 3], image: null} // Pan, Salchicha, Chorizo
+        ];
+        saveData();
+    }
+
+    // --- POS & CARRITO ---
+    function renderProducts() {
+        const grid = document.getElementById('productsGrid');
+        grid.innerHTML = '';
+        DB.products.forEach(p => {
+            const card = document.createElement('div');
+            card.className = 'product-card';
+            
+            // Imagen o Placeholder
+            const imgHtml = p.image ? 
+                `<img src="${p.image}" alt="${p.name}">` : 
+                `<img src="https://cdn-icons-png.flaticon.com/512/706/706164.png" alt="Comida" style="opacity:0.5; padding:20px;">`; // Icono genérico
+
+            card.innerHTML = `
+                ${imgHtml}
+                <div class="prod-info">
+                    <div class="prod-name">${p.name}</div>
+                    <div class="prod-price">Q${p.price}</div>
+                </div>
+            `;
+            card.onclick = () => addToCart(p);
+            grid.appendChild(card);
+        });
+    }
+
+    function addToCart(product) {
+        cart.push({...product, cartId: Date.now()});
+        renderCart();
+    }
+
+    function removeFromCart(cartId) {
+        cart = cart.filter(item => item.cartId !== cartId);
+        renderCart();
+    }
+
+    function renderCart() {
+        const list = document.getElementById('cartList');
+        list.innerHTML = '';
+        let total = 0;
+        cart.forEach(item => {
+            total += parseFloat(item.price);
+            const row = document.createElement('div');
+            row.className = 'cart-item';
+            row.innerHTML = `
+                <span>${item.name}</span>
+                <div style="display:flex; align-items:center">
+                    <span>Q${item.price}</span>
+                    <button class="del-btn" onclick="removeFromCart(${item.cartId})">🗑️</button>
+                </div>
+            `;
+            list.appendChild(row);
+        });
+        
+        document.getElementById('totalAmount').innerText = `Q${total.toFixed(2)}`;
+        calcChange();
+    }
+
+    function calcChange() {
+        const total = cart.reduce((sum, item) => sum + parseFloat(item.price), 0);
+        const payInput = document.getElementById('payInput').value;
+        const paid = parseFloat(payInput) || 0;
+        const btn = document.getElementById('btnPay');
+        const changeDisplay = document.getElementById('changeDisplay');
+
+        if (total > 0 && paid >= total) {
+            btn.classList.add('active');
+            changeDisplay.innerText = `Cambio: Q${(paid - total).toFixed(2)}`;
+            changeDisplay.style.color = 'var(--green)';
+        } else {
+            btn.classList.remove('active');
+            changeDisplay.innerText = total > 0 ? "Falta dinero" : "Carrito vacío";
+            changeDisplay.style.color = 'red';
+        }
+        return { total, paid };
+    }
+
+    function processPayment(type) {
+        const { total } = calcChange();
+        if (total === 0) return;
+        const now = new Date(); // Fecha local exacta del momento de la venta
+
+        if (type === 'credit') {
+            const client = prompt("Nombre del Cliente (Fiado):");
+            if (!client) return;
+            
+            DB.credits.push({
+                id: Date.now(),
+                dateStrIso: now.toISOString(),
+                displayDate: now.toLocaleDateString('es-GT'),
+                clientName: client,
+                total: total,
+                items: [...cart]
+            });
+            alert(`Fiado registrado a ${client}`);
+            
+        } else {
+            // Venta Cash
+            // 1. Descontar Inventario (Múltiples ingredientes)
+            let inventoryWarnings = [];
+            cart.forEach(item => {
+                if (item.recipeIds && Array.isArray(item.recipeIds)) {
+                    item.recipeIds.forEach(ingId => {
+                        const material = DB.inventory.find(inv => inv.id == ingId);
+                        if (material) {
+                            material.qty--;
+                            if (material.qty <= 0) inventoryWarnings.push(material.name);
+                        }
+                    });
+                }
+            });
+            
+            // Eliminar duplicados de alertas
+            inventoryWarnings = [...new Set(inventoryWarnings)];
+            if (inventoryWarnings.length > 0) alert("OJO: Se agotó o está bajo: " + inventoryWarnings.join(", "));
+
+            // 2. Registrar Venta
+            DB.sales.push({
+                id: Date.now(),
+                dateStrIso: now.toISOString(),
+                displayDate: now.toLocaleDateString('es-GT'),
+                items: [...cart],
+                total: total,
+                type: 'cash'
+            });
+        }
+
+        saveData();
+        cart = [];
+        document.getElementById('payInput').value = '';
+        renderCart();
+        if(document.getElementById('modalInventario').style.display === 'flex') renderInventoryTable();
+        alert("¡Venta Exitosa! 🎉");
+    }
+
+    // --- FIADO ---
+    function renderCredits() {
+        const table = document.querySelector('#creditTable tbody');
+        table.innerHTML = '';
+        DB.credits.forEach(c => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${c.displayDate}</td>
+                <td>${c.clientName}</td>
+                <td>Q${c.total}</td>
+                <td><button class="menu-btn" style="background:var(--green); color:white; font-size:0.8rem" onclick="payCredit(${c.id})">Cobrar Hoy</button></td>
+            `;
+            table.appendChild(tr);
+        });
+    }
+
+    function payCredit(id) {
+        if(!confirm("¿El cliente está pagando esta cuenta hoy?")) return;
+        
+        const creditIndex = DB.credits.findIndex(c => c.id === id);
+        if (creditIndex === -1) return;
+        
+        const credit = DB.credits[creditIndex];
+        const now = new Date(); // Fecha local de HOY
+
+        // Convertir a Venta del día HOY
+        DB.sales.push({
+            id: Date.now(),
+            dateStrIso: now.toISOString(),
+            displayDate: now.toLocaleDateString('es-GT'), // Se registra hoy
+            items: credit.items,
+            total: credit.total,
+            type: 'cash-fiado-pagado',
+            originalDate: credit.displayDate
+        });
+        
+        // Quitar de fiados
+        DB.credits.splice(creditIndex, 1);
+        saveData();
+        renderCredits();
+        alert("Cobrado y registrado en ventas de HOY.");
+    }
+
+    // --- GASTOS ---
+    function addExpense() {
+        const dateInput = document.getElementById('expenseDate').value;
+        // Crear fecha desde el input, asegurando que se interprete localmente
+        const dateObj = dateInput ? new Date(dateInput.replace(/-/g, '\/')) : new Date();
+        
+        const desc = document.getElementById('expenseDesc').value;
+        const type = document.getElementById('expenseType').value;
+        const amount = parseFloat(document.getElementById('expenseAmount').value);
+
+        if (!desc || !amount) return alert("Faltan datos");
+
+        DB.expenses.push({
+            id: Date.now(),
+            dateStrIso: dateObj.toISOString(),
+            displayDate: dateObj.toLocaleDateString('es-GT'),
+            desc, type, amount
+        });
+        
+        saveData();
+        updateExpensesList();
+        document.getElementById('expenseDesc').value = '';
+        document.getElementById('expenseAmount').value = '';
+        alert("Gasto Agregado");
+    }
+
+    function updateExpensesList() {
+        const list = document.getElementById('expensesList');
+        list.innerHTML = '';
+        const today = getLocalTodayStr();
+        const todayExpenses = DB.expenses.filter(e => e.displayDate === today);
+        
+        if(todayExpenses.length === 0) {
+             list.innerHTML = "<i>No hay gastos hoy.</i>";
+             return;
+        }
+
+        todayExpenses.forEach(e => {
+            const div = document.createElement('div');
+            div.style.borderBottom = "1px solid #ccc";
+            div.style.padding = "5px";
+            div.innerHTML = `<b>Q${e.amount}</b> - ${e.desc} <small>(${e.type})</small>`;
+            list.appendChild(div);
+        });
+    }
+
+    // --- INVENTARIO / RECETA MULTIPLE / FOTOS ---
+    function addInventoryItem() {
+        const name = document.getElementById('invName').value;
+        const qty = parseInt(document.getElementById('invQty').value);
+        if (!name) return;
+        
+        const existing = DB.inventory.find(i => i.name.toLowerCase() === name.toLowerCase());
+        if (existing) {
+            existing.qty = qty; // Actualiza cantidad si el nombre es igual
+        } else {
+            DB.inventory.push({ id: Date.now(), name, qty });
+        }
+        saveData();
+        renderInventoryTable();
+        updateRecipeChecklist(); // Actualizar lista de ingredientes
+        document.getElementById('invName').value = '';
+        document.getElementById('invQty').value = '';
+    }
+
+    // Manejo de Imagen
+    function previewProdImg(input) {
+        const preview = document.getElementById('prodImgPreview');
+        const file = input.files[0];
+        if(file) {
+            const reader = new FileReader();
+            reader.onloadend = function() {
+                preview.src = reader.result;
+                preview.style.display = 'block';
+                currentProdImgBase64 = reader.result; // Guardar Base64
+            }
+            reader.readAsDataURL(file);
+        } else {
+            preview.src = "";
+            preview.style.display = 'none';
+            currentProdImgBase64 = null;
+        }
+    }
+
+    function addProduct() {
+        const name = document.getElementById('prodName').value;
+        const price = parseFloat(document.getElementById('prodPrice').value);
+        
+        // Obtener ingredientes seleccionados (Checkboxes)
+        const selectedRecipes = [];
+        document.querySelectorAll('#recipeChecklist input[type="checkbox"]:checked').forEach(checkbox => {
+            selectedRecipes.push(parseInt(checkbox.value));
+        });
+        
+        if (!name || !price) { alert("Falta nombre o precio"); return; }
+        
+        DB.products.push({ 
+            id: Date.now(), 
+            name, 
+            price, 
+            recipeIds: selectedRecipes,
+            image: currentProdImgBase64 // Guardar la imagen si hay
+        });
+        
+        saveData();
+        renderProductsTable();
+        renderProducts(); // Update POS
+        
+        // Limpiar formulario
+        document.getElementById('prodName').value = '';
+        document.getElementById('prodPrice').value = '';
+        document.getElementById('prodImgInput').value = '';
+        document.getElementById('prodImgPreview').style.display = 'none';
+        currentProdImgBase64 = null;
+        updateRecipeChecklist(); // Reset checkboxes
+        alert("Producto Guardado ✅");
+    }
+    
+    function deleteProduct(id) {
+        if(!confirm("¿Borrar este producto del menú?")) return;
+        DB.products = DB.products.filter(p => p.id !== id);
+        saveData();
+        renderProductsTable();
+        renderProducts();
+    }
+
+    function renderInventoryTable() {
+        const tbody = document.querySelector('#inventoryTable tbody');
+        tbody.innerHTML = '';
+        DB.inventory.forEach(i => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${i.name}</td><td>${i.qty}</td><td><button onclick="deleteInv(${i.id})">X</button></td>`;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function renderProductsTable() {
+        const tbody = document.querySelector('#productsTable tbody');
+        tbody.innerHTML = '';
+        DB.products.forEach(p => {
+            // Crear lista legible de ingredientes
+            let recipeNames = "Ninguno";
+            if (p.recipeIds && p.recipeIds.length > 0) {
+                 const names = p.recipeIds.map(rId => {
+                    const invItem = DB.inventory.find(i => i.id === rId);
+                    return invItem ? invItem.name : null;
+                 }).filter(n => n); // Filtrar nulos si se borró el ingrediente
+                 if(names.length > 0) recipeNames = "-1 " + names.join(", -1 ");
+            }
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${p.name}</td><td>Q${p.price}</td><td><small>${recipeNames}</small></td><td><button onclick="deleteProduct(${p.id})">X</button></td>`;
+            tbody.appendChild(tr);
+        });
+    }
+
+    function updateRecipeChecklist() {
+        const container = document.getElementById('recipeChecklist');
+        container.innerHTML = '';
+        if(DB.inventory.length === 0) {
+            container.innerHTML = "<i>Primero agrega Materia Prima.</i>";
+            return;
+        }
+        DB.inventory.forEach(i => {
+            const label = document.createElement('label');
+            label.innerHTML = `<input type="checkbox" value="${i.id}"> ${i.name}`;
+            container.appendChild(label);
+        });
+    }
+    
+    function deleteInv(id) {
+         if(!confirm("¿Borrar este ingrediente? Se quitará de las recetas que lo usen.")) return;
+         DB.inventory = DB.inventory.filter(i => i.id !== id);
+         // Limpiar recetas de productos
+         DB.products.forEach(p => {
+            if(p.recipeIds) {
+                p.recipeIds = p.recipeIds.filter(rId => rId !== id);
+            }
+         });
+         saveData();
+         renderInventoryTable();
+         renderProductsTable();
+         updateRecipeChecklist();
+    }
+
+    // --- HISTORIAL & GRÁFICAS (Con fecha local garantizada) ---
+    function calcDailyStats() {
+        const today = getLocalTodayStr();
+        document.getElementById('todayDateLabel').innerText = today;
+
+        const salesToday = DB.sales.filter(s => s.displayDate === today);
+        const expensesToday = DB.expenses.filter(e => e.displayDate === today);
+
+        const totalSales = salesToday.reduce((sum, s) => sum + s.total, 0);
+        const totalExpenses = expensesToday.reduce((sum, e) => sum + e.amount, 0);
+        const net = totalSales - totalExpenses;
+
+        // Render List
+        const list = document.getElementById('salesHistoryList');
+        list.innerHTML = '';
+        // Ordenar por hora reciente
+        salesToday.sort((a,b) => new Date(b.dateStrIso) - new Date(a.dateStrIso));
+        
+        salesToday.forEach(s => {
+            const timeStr = new Date(s.dateStrIso).toLocaleTimeString('es-GT', {hour: '2-digit', minute:'2-digit'});
+            const d = document.createElement('div');
+            d.style.padding = "5px"; d.style.borderBottom="1px solid #eee";
+            d.innerHTML = `Start: ${timeStr} - <b>Q${s.total}</b> <small>(${s.items.length} items)</small>`;
+            list.appendChild(d);
+        });
+
+        document.getElementById('todayStats').innerHTML = `
+            Venta: Q${totalSales.toFixed(2)} | Gasto: Q${totalExpenses.toFixed(2)} | <b>Neto: Q${net.toFixed(2)}</b>
+        `;
+
+        // Gráfica
+        const maxVal = Math.max(totalSales, totalExpenses, 10); // Minimo altura
+        const hSales = (totalSales / maxVal) * 100;
+        const hExp = (totalExpenses / maxVal) * 100;
+        
+        const bSales = document.getElementById('barSales');
+        const bExp = document.getElementById('barExpenses');
+        
+        bSales.style.height = `${hSales}%`;
+        bSales.innerText = `Q${totalSales.toFixed(0)}`;
+        bExp.style.height = `${hExp}%`;
+        bExp.innerText = `Q${totalExpenses.toFixed(0)}`;
+
+        // Color Logic Sales Bar (Ejemplo Meta Q500)
+        const dailyTarget = 500; 
+        if (totalSales > dailyTarget) bSales.className = 'bar bar-blue';
+        else if (totalSales < (dailyTarget/5) && totalSales > 0) bSales.className = 'bar bar-red';
+        else bSales.className = 'bar bar-green';
+
+        // Net Arrow
+        const indicator = document.getElementById('netIndicator');
+        if (net >= 0) {
+            indicator.innerHTML = `<span class="arrow-up">⬆</span> Ganancia Q${net.toFixed(2)}`;
+        } else {
+            indicator.innerHTML = `<span class="arrow-down">⬇</span> Pérdida Q${net.toFixed(2)}`;
+        }
+    }
+
+    function closeDay() {
+        if(confirm("¿Cerrar el día? Los datos ya están guardados, esto es solo para tu control.")) {
+            alert("¡Día cerrado! Mañana será otro día exitoso. ✨");
+        }
+    }
+
+    function exportToExcel() {
+        let csvContent = "data:text/csv;charset=utf-8,";
+        csvContent += "Fecha,Hora,Tipo,Descripcion,Monto\n";
+        
+        // Usar la fecha ISO para ordenar correctamente todo el historial
+        const allMovements = [
+            ...DB.sales.map(s => ({...s, category: 'VENTA', desc: `Venta ID ${s.id}`})),
+            ...DB.expenses.map(e => ({...e, category: 'GASTO', desc: `${e.type} - ${e.desc}`, total: -e.amount}))
+        ];
+        allMovements.sort((a,b) => new Date(a.dateStrIso) - new Date(b.dateStrIso));
+
+        allMovements.forEach(m => {
+             const dateObj = new Date(m.dateStrIso);
+             const dateStr = dateObj.toLocaleDateString('es-GT');
+             const timeStr = dateObj.toLocaleTimeString('es-GT');
+            csvContent += `${dateStr},${timeStr},${m.category},${m.desc},${m.total.toFixed(2)}\n`;
+        });
+
+        const encodedUri = encodeURI(csvContent);
+        const link = document.createElement("a");
+        link.setAttribute("href", encodedUri);
+        link.setAttribute("download", `reporte_ventas_${getLocalTodayStr().replace(/\//g,'-')}.csv`);
+        document.body.appendChild(link);
+        link.click();
+    }
+
+    // --- NAVEGACIÓN ---
+    function openMenu() { document.getElementById('modalMenu').style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+    
+    function openSection(id) {
+        closeModal('modalMenu');
+        document.getElementById(id).style.display = 'flex';
+        if(id === 'modalInventario') { renderInventoryTable(); renderProductsTable(); updateRecipeChecklist(); }
+        if(id === 'modalFiado') renderCredits();
+        if(id === 'modalHistorial') calcDailyStats();
+        if(id === 'modalGastos') { document.getElementById('expenseDate').valueAsDate = new Date(); updateExpensesList(); }
+    }
+
+    // --- INIT ---
+    // Forzar input de fecha de gastos a hoy localmente
+    document.getElementById('expenseDate').valueAsDate = new Date();
+    loadData();
+
+</script>
+</body>
+</html>
